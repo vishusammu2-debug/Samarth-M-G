@@ -393,3 +393,22 @@ private fun PrivacyGuaranteeRow(
         }
     }
 }
+
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "Accessibility Settings Preview",
+    widthDp = 360,
+    heightDp = 780,
+    showBackground = true
+)
+@Composable
+private fun ProtonAccessibilityPreview() {
+    com.example.ui.theme.ProtonTheme {
+        ProtonAccessibilityScreen(
+            uiState = ProtonUiState(isAccessibilityEnabled = true),
+            onBack = {},
+            onOpenAccessibilitySettings = {},
+            onDisableAccessibilityService = {},
+            onExecuteControl = {}
+        )
+    }
+}

@@ -637,3 +637,29 @@ fun HudBracketCard(
         Box(modifier = Modifier.padding(12.dp), content = content)
     }
 }
+
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "Proton 3D Crystal Core",
+    backgroundColor = 0xFF02060B,
+    showBackground = true
+)
+@Composable
+private fun ProtonReactorCorePreview() {
+    com.example.ui.theme.ProtonTheme {
+        Box(
+            modifier = Modifier
+                .background(ObsidianVoid)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            ProtonReactorCore(
+                coreState = CoreState.LISTENING,
+                orbState = OrbVisualState.LISTENING,
+                audioLevel = 0.65f,
+                contentDescriptionText = "Proton reactor core preview",
+                onClick = {},
+                coreSize = 180.dp
+            )
+        }
+    }
+}

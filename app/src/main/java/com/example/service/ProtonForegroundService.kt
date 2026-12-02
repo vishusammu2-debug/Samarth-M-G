@@ -567,11 +567,14 @@ class ProtonForegroundService : Service() {
             y = anchorParams.y.coerceAtLeast(dpToPx(48f))
         }
 
-        container.setOnTouchListener { _, event ->
+        container.setOnTouchListener { view, event ->
             if (event.action == MotionEvent.ACTION_OUTSIDE) {
                 removeQuickControls()
                 true
             } else {
+                if (event.action == MotionEvent.ACTION_UP) {
+                    view.performClick()
+                }
                 false
             }
         }

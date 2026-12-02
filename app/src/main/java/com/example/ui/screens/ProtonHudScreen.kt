@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -34,10 +35,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BubbleChart
 import androidx.compose.material.icons.filled.Cloud
@@ -131,7 +134,8 @@ fun ProtonHudScreen(
     onOpenPremium: () -> Unit,
     onToggleReelsMode: () -> Unit,
     onDismissBanner: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenAccessibility: () -> Unit = {}
 ) {
     var inputText by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -167,12 +171,19 @@ fun ProtonHudScreen(
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isWideLayout = maxWidth >= 700.dp
+            val availableHeight = maxHeight
+            val compactCoreSize = when {
+                availableHeight < 600.dp -> 118.dp
+                availableHeight < 720.dp -> 136.dp
+                else -> 156.dp
+            }
+            val needsScrollableBody = !isWideLayout && availableHeight < 640.dp
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Top HUD Bar
                 HudTopBar(
@@ -194,14 +205,16 @@ fun ProtonHudScreen(
                         Column(
                             modifier = Modifier
                                 .weight(0.45f)
-                                .fillMaxHeight(),
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceEvenly
                         ) {
                             CoreAndTelemetrySection(
                                 uiState = uiState,
                                 onReactorCoreTap = onReactorCoreTap,
-                                compact = false
+                                coreSize = 210.dp,
+                                telemetryRowSpacing = 6.dp
                             )
                         }
                         Column(
@@ -220,6 +233,33 @@ fun ProtonHudScreen(
                             )
                         }
                     }
+                } else if (needsScrollableBody) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .widthIn(max = 600.dp)
+                            .align(Alignment.CenterHorizontally)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CoreAndTelemetrySection(
+                            uiState = uiState,
+                            onReactorCoreTap = onReactorCoreTap,
+                            coreSize = compactCoreSize,
+                            telemetryRowSpacing = 4.dp
+                        )
+
+                        TranscriptAndBannerSection(
+                            uiState = uiState,
+                            listState = listState,
+                            onRequestMicPermission = onRequestMicPermission,
+                            onQuickPrompt = onSubmitQuery,
+                            onDismissBanner = onDismissBanner,
+                            fillHeight = false,
+                            modifier = Modifier.heightIn(min = 180.dp)
+                        )
+                    }
                 } else {
                     Column(
                         modifier = Modifier
@@ -232,7 +272,8 @@ fun ProtonHudScreen(
                         CoreAndTelemetrySection(
                             uiState = uiState,
                             onReactorCoreTap = onReactorCoreTap,
-                            compact = true
+                            coreSize = compactCoreSize,
+                            telemetryRowSpacing = if (availableHeight < 740.dp) 4.dp else 6.dp
                         )
 
                         TranscriptAndBannerSection(
@@ -241,6 +282,7 @@ fun ProtonHudScreen(
                             onRequestMicPermission = onRequestMicPermission,
                             onQuickPrompt = onSubmitQuery,
                             onDismissBanner = onDismissBanner,
+                            fillHeight = true,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -251,6 +293,7 @@ fun ProtonHudScreen(
                     uiState = uiState,
                     onOpenPremium = onOpenPremium,
                     onToggleReelsMode = onToggleReelsMode,
+                    onOpenAccessibility = onOpenAccessibility,
                     onOpenLanguage = onOpenSettings,
                     onToggleAiMode = onToggleAiMode,
                     onToggleTts = onToggleTts,
@@ -412,14 +455,16 @@ private fun HudTopBar(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         // Brand Badge (left)
-        Column {
+        Column(modifier = Modifier.weight(1f, fill = false)) {
             Text(
                 text = stringResource(R.string.hud_brand_spaced),
                 style = MaterialTheme.typography.titleMedium,
-                color = ProtonIceBlue
+                color = ProtonIceBlue,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(3.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -448,12 +493,13 @@ private fun HudTopBar(
         Surface(
             color = HudPanelSurface.copy(alpha = 0.85f),
             shape = RoundedCornerShape(8.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, statusColor.copy(alpha = 0.55f))
+            border = androidx.compose.foundation.BorderStroke(1.dp, statusColor.copy(alpha = 0.55f)),
+            modifier = Modifier.weight(1f, fill = false)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -470,21 +516,25 @@ private fun HudTopBar(
             }
         }
 
+        Spacer(modifier = Modifier.weight(0.1f))
+
         // Right Clock + Settings
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = timeText,
                     style = MaterialTheme.typography.labelMedium,
-                    color = HudTextPrimary
+                    color = HudTextPrimary,
+                    maxLines = 1
                 )
                 Text(
                     text = dateText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = HudTextMuted
+                    color = HudTextMuted,
+                    maxLines = 1
                 )
             }
             IconButton(
@@ -507,7 +557,8 @@ private fun HudTopBar(
 private fun CoreAndTelemetrySection(
     uiState: ProtonUiState,
     onReactorCoreTap: () -> Unit,
-    compact: Boolean
+    coreSize: androidx.compose.ui.unit.Dp,
+    telemetryRowSpacing: androidx.compose.ui.unit.Dp
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -525,7 +576,7 @@ private fun CoreAndTelemetrySection(
                 audioLevel = uiState.audioLevel,
                 contentDescriptionText = stringResource(R.string.cd_reactor_core),
                 onClick = onReactorCoreTap,
-                coreSize = if (compact) 158.dp else 210.dp,
+                coreSize = coreSize,
                 performanceTier = uiState.resolvedPerformanceTier,
                 modifier = Modifier.testTag("reactor_core_button")
             )
@@ -559,7 +610,7 @@ private fun CoreAndTelemetrySection(
             modifier = Modifier.weight(0.95f),
             accentColor = ProtonCyan
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(telemetryRowSpacing)) {
                 Text(
                     text = "SYSTEM STATUS",
                     style = MaterialTheme.typography.labelMedium,
@@ -646,7 +697,8 @@ private fun TranscriptAndBannerSection(
     onRequestMicPermission: () -> Unit,
     onQuickPrompt: (String) -> Unit,
     onDismissBanner: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fillHeight: Boolean = true
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -718,13 +770,13 @@ private fun TranscriptAndBannerSection(
             EmptyHudWelcomeCard(
                 languageName = uiState.selectedLanguage.englishName,
                 onQuickPrompt = onQuickPrompt,
-                modifier = Modifier.weight(1f)
+                enableInternalScroll = fillHeight,
+                modifier = if (fillHeight) Modifier.weight(1f) else Modifier.fillMaxWidth()
             )
         } else {
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .weight(1f)
+                modifier = (if (fillHeight) Modifier.weight(1f) else Modifier.heightIn(min = 160.dp, max = 320.dp))
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(vertical = 4.dp)
@@ -744,6 +796,7 @@ private fun TranscriptAndBannerSection(
 private fun EmptyHudWelcomeCard(
     languageName: String,
     onQuickPrompt: (String) -> Unit,
+    enableInternalScroll: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val starterCommands = listOf(
@@ -757,9 +810,16 @@ private fun EmptyHudWelcomeCard(
         modifier = modifier.fillMaxWidth(),
         accentColor = HudBorderBright
     ) {
+        val columnModifier = if (enableInternalScroll) {
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        } else {
+            Modifier.fillMaxWidth()
+        }
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween
+            modifier = columnModifier,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -892,6 +952,7 @@ private fun QuickControlChipRow(
     uiState: ProtonUiState,
     onOpenPremium: () -> Unit,
     onToggleReelsMode: () -> Unit,
+    onOpenAccessibility: () -> Unit,
     onOpenLanguage: () -> Unit,
     onToggleAiMode: () -> Unit,
     onToggleTts: () -> Unit,
@@ -1059,6 +1120,26 @@ private fun QuickControlChipRow(
             colors = hudChipColors(selectedTint = ProtonAmber),
             modifier = Modifier.testTag("wake_word_chip")
         )
+
+        FilterChip(
+            selected = uiState.isAccessibilityEnabled,
+            onClick = onOpenAccessibility,
+            label = {
+                Text(
+                    text = if (uiState.isAccessibilityEnabled) "Nav Active" else "Accessibility",
+                    style = MaterialTheme.typography.labelSmall
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.AccessibilityNew,
+                    contentDescription = "Open Accessibility Navigation Settings",
+                    modifier = Modifier.size(16.dp)
+                )
+            },
+            colors = hudChipColors(selectedTint = ProtonEmerald),
+            modifier = Modifier.testTag("accessibility_chip")
+        )
     }
 }
 
@@ -1164,4 +1245,120 @@ private fun currentClockPair(): Pair<String, String> {
     val dateFmt = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(now).uppercase(Locale.getDefault())
     val timeFmt = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(now).uppercase(Locale.getDefault())
     return dateFmt to timeFmt
+}
+
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "HUD Compact 360x760",
+    widthDp = 360,
+    heightDp = 760,
+    showBackground = true
+)
+@Composable
+private fun ProtonHudCompactPreview() {
+    com.example.ui.theme.ProtonTheme {
+        ProtonHudScreen(
+            uiState = ProtonUiState(
+                hasMicPermission = false,
+                telemetry = com.example.domain.DeviceTelemetry(
+                    batteryPercent = 78,
+                    ramUsagePercent = 52,
+                    networkLabel = "WIFI"
+                )
+            ),
+            onReactorCoreTap = {},
+            onSubmitQuery = {},
+            onRequestMicPermission = {},
+            onToggleAiMode = {},
+            onToggleTts = {},
+            onToggleWakeWord = {},
+            onToggleFloatingBubble = {},
+            onConfirmOverlaySettings = {},
+            onDismissOverlayRationale = {},
+            onConfirmPendingAction = {},
+            onCancelPendingAction = {},
+            onOpenSettings = {},
+            onOpenPremium = {},
+            onToggleReelsMode = {},
+            onDismissBanner = {}
+        )
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "HUD Active Chat",
+    widthDp = 412,
+    heightDp = 892,
+    showBackground = true
+)
+@Composable
+private fun ProtonHudChatPreview() {
+    com.example.ui.theme.ProtonTheme {
+        ProtonHudScreen(
+            uiState = ProtonUiState(
+                hasMicPermission = true,
+                coreState = CoreState.IDLE,
+                orbState = OrbVisualState.IDLE,
+                messages = listOf(
+                    ChatMessage(id = "1", isUser = true, text = "Check system status", engineTag = "EN-US"),
+                    ChatMessage(
+                        id = "2",
+                        isUser = false,
+                        text = "Battery 84%, RAM 49%, network Wi-Fi online. Balanced profile active.",
+                        engineTag = "FAST COMMAND ROUTER",
+                        actionExecuted = "System Status"
+                    )
+                ),
+                telemetry = com.example.domain.DeviceTelemetry(
+                    batteryPercent = 84,
+                    ramUsagePercent = 49,
+                    networkLabel = "WIFI"
+                )
+            ),
+            onReactorCoreTap = {},
+            onSubmitQuery = {},
+            onRequestMicPermission = {},
+            onToggleAiMode = {},
+            onToggleTts = {},
+            onToggleWakeWord = {},
+            onToggleFloatingBubble = {},
+            onConfirmOverlaySettings = {},
+            onDismissOverlayRationale = {},
+            onConfirmPendingAction = {},
+            onCancelPendingAction = {},
+            onOpenSettings = {},
+            onOpenPremium = {},
+            onToggleReelsMode = {},
+            onDismissBanner = {}
+        )
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "HUD Tablet",
+    widthDp = 900,
+    heightDp = 640,
+    showBackground = true
+)
+@Composable
+private fun ProtonHudTabletPreview() {
+    com.example.ui.theme.ProtonTheme {
+        ProtonHudScreen(
+            uiState = ProtonUiState(hasMicPermission = true),
+            onReactorCoreTap = {},
+            onSubmitQuery = {},
+            onRequestMicPermission = {},
+            onToggleAiMode = {},
+            onToggleTts = {},
+            onToggleWakeWord = {},
+            onToggleFloatingBubble = {},
+            onConfirmOverlaySettings = {},
+            onDismissOverlayRationale = {},
+            onConfirmPendingAction = {},
+            onCancelPendingAction = {},
+            onOpenSettings = {},
+            onOpenPremium = {},
+            onToggleReelsMode = {},
+            onDismissBanner = {}
+        )
+    }
 }

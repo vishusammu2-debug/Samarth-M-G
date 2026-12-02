@@ -11,6 +11,7 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.SweepGradient
+import android.os.Build
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.animation.LinearInterpolator
@@ -254,9 +255,11 @@ class FloatingNeuralBubbleView(context: Context) : View(context) {
     }
 
     private fun updateAnimatorState() {
+        val animatorsEnabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            ValueAnimator.areAnimatorsEnabled()
         val shouldAnimate = isAttachedToWindow &&
             visibility == VISIBLE &&
-            ValueAnimator.areAnimatorsEnabled()
+            animatorsEnabled
 
         if (shouldAnimate) {
             updateAnimatorDuration()

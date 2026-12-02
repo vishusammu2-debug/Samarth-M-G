@@ -814,3 +814,25 @@ private fun formatTimestamp(epochMs: Long?, emptyText: String = "—"): String {
     if (epochMs == null || epochMs <= 0L) return emptyText
     return SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(epochMs))
 }
+
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "Proton Premium Preview",
+    widthDp = 360,
+    heightDp = 780,
+    showBackground = true
+)
+@Composable
+private fun ProtonPremiumPreview() {
+    com.example.ui.theme.ProtonTheme {
+        ProtonPremiumScreen(
+            uiState = ProtonUiState(),
+            onBack = {},
+            onSaveBeneficiaryConfig = { _, _, _, _ -> },
+            onStartAuthorizedCheckout = {},
+            onVerifyPayment = {},
+            onToggleReelsMode = {},
+            onSelectAiMode = {},
+            onDismissStatusMessage = {}
+        )
+    }
+}

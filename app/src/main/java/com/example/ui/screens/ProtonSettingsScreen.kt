@@ -1212,3 +1212,50 @@ private fun LanguageOptionTile(
         }
     }
 }
+
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "Proton Settings Preview",
+    widthDp = 360,
+    heightDp = 780,
+    showBackground = true
+)
+@Composable
+private fun ProtonSettingsPreview() {
+    com.example.ui.theme.ProtonTheme {
+        ProtonSettingsScreen(
+            uiState = ProtonUiState(
+                hasOverlayPermission = true,
+                isAccessibilityEnabled = false
+            ),
+            onBack = {},
+            onSelectLanguage = {},
+            onToggleAutoDetectLanguage = {},
+            onSelectVoice = {},
+            onTogglePreferMaleVoice = {},
+            onSpeechRateChange = {},
+            onSpeechVolumeChange = {},
+            onToggleContinuousConversation = {},
+            onPreviewVoice = {},
+            onSelectAiMode = {},
+            onSelectPerformanceMode = {},
+            onToggleTts = {},
+            onToggleWakeWord = {},
+            onToggleFloatingBubble = {},
+            onToggleRotatingRings = {},
+            onToggleElectricArcs = {},
+            onBubbleSizeChange = {},
+            onAnimationSpeedChange = {},
+            onBubbleOpacityChange = {},
+            onGlowIntensityChange = {},
+            onParticleIntensityChange = {},
+            onOpenOverlaySettings = {},
+            onOpenAccessibilityScreen = {},
+            onOpenAccessibilitySettings = {},
+            onDisableAccessibilityService = {},
+            onOpenPremiumScreen = {},
+            onToggleReelsMode = {},
+            onExecuteControl = {},
+            onClearHistory = {}
+        )
+    }
+}

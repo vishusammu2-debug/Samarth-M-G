@@ -179,6 +179,11 @@ class MainActivity : ComponentActivity() {
                                     launchSingleTop = true
                                 }
                             },
+                            onOpenAccessibility = {
+                                navController.navigate(ROUTE_ACCESSIBILITY) {
+                                    launchSingleTop = true
+                                }
+                            },
                             onOpenPremium = {
                                 navController.navigate(ROUTE_PREMIUM) {
                                     launchSingleTop = true
